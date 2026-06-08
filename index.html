@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-TW" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pinayuanan - 排灣語互動學習與模擬測驗系統</title>
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="專為排灣語學習者設計的字卡背誦、智慧辭典、翻譯練習與模擬測驗系統，提供完整的教師端雙軌成績看板與自主練習功能。">
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Chart.js for Teacher Dashboard Charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+  <!-- Decorative Animated Glowing Background Blobs -->
+  <div class="bg-blobs" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <!-- Header Navigation -->
+  <header>
+    <div class="navbar">
+      <div class="nav-brand">
+        <div class="nav-logo-icon">P</div>
+        <div class="nav-brand-text">
+          <h1>Pinayuanan</h1>
+          <p>北排灣語學習與測驗系統</p>
+        </div>
+      </div>
+      <nav class="nav-controls">
+        <ul class="nav-menu">
+          <li><a class="nav-link active" id="nav-flashcards" onclick="app.switchView('flashcards')">學習字卡</a></li>
+          <li><a class="nav-link" id="nav-dictionary" onclick="app.switchView('dictionary')">智慧辭典</a></li>
+          <li><a class="nav-link" id="nav-translation" onclick="app.switchView('translation')">翻譯練習</a></li>
+          <li><a class="nav-link" id="nav-quiz" onclick="app.switchView('quiz')">模擬測驗</a></li>
+          <li><a class="nav-link" id="nav-teacher" onclick="app.switchView('teacher')">教師看板</a></li>
+        </ul>
+        <button class="theme-toggle" id="theme-toggle-btn" onclick="app.toggleTheme()" title="切換深淺色主題" aria-label="切換深淺色主題">
+          🌙
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main View Frame -->
+  <main>
+
+    <!-- SECTION: FLASHCARDS -->
+    <section id="flashcards-view" class="view-section active">
+      <div class="glass-container">
+        <div class="section-header">
+          <div>
+            <h2>互動學習字卡</h2>
+            <p style="color: var(--text-muted); margin-top: 0.25rem;">使用 3D 翻轉字卡背誦單字，加深記憶</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <select id="fc-category-select" class="input-field" onchange="app.onFlashcardFilterChange()" aria-label="選擇字卡類別">
+              <option value="all">所有類別</option>
+            </select>
+            <select id="fc-level-select" class="input-field" onchange="app.onFlashcardFilterChange()" aria-label="選擇字卡級別">
+              <option value="all">所有難易度</option>
+              <option value="初級">初級</option>
+              <option value="中級">中級</option>
+              <option value="中高級">中高級</option>
+              <option value="高級">高級</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flashcard-wrapper">
+          <div class="flashcard-container" onclick="app.flipFlashcard()">
+            <div class="flashcard" id="flashcard-element">
+              <!-- Front Side -->
+              <div class="flashcard-front">
+                <div class="card-meta">
+                  <span id="fc-meta-category">單字類別</span>
+                  <span class="badge badge-primary" id="fc-meta-level">級別</span>
+                </div>
+                <div class="card-body">
+                  <div class="card-title" id="fc-text-paiwan">ita</div>
+                  <div class="card-sub" id="fc-text-alt"></div>
+                </div>
+                <div class="card-hint">
+                  <span>💡 點擊卡片進行翻面</span>
+                </div>
+              </div>
+              <!-- Back Side -->
+              <div class="flashcard-back">
+                <div class="card-meta">
+                  <span>中文翻譯</span>
+                  <span id="fc-meta-id">序號: 1</span>
+                </div>
+                <div class="card-body">
+                  <div class="card-title" id="fc-text-chinese">一</div>
+                </div>
+                <div class="card-hint">
+                  <span>🔄 點擊卡片翻回正面</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card Navigation Controls -->
+          <div class="card-controls">
+            <button class="btn" onclick="app.prevFlashcard()" aria-label="上一個單字">◀ 上一個</button>
+            <span id="fc-progress-text" style="font-weight: 600;">0 / 0</span>
+            <button class="btn" onclick="app.nextFlashcard()" aria-label="下一個單字">下一個 ▶</button>
+          </div>
+          
+          <div class="card-progress-bar">
+            <div class="card-progress-fill" id="fc-progress-fill"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: DICTIONARY -->
+    <section id="dictionary-view" class="view-section">
+      <div class="glass-container">
+        <div class="section-header">
+          <div>
+            <h2>智慧查詢辭典</h2>
+            <p style="color: var(--text-muted); margin-top: 0.25rem;">即時模糊檢索北排灣語單字與拼寫</p>
+          </div>
+        </div>
+
+        <!-- Filter and Search controls -->
+        <div class="search-bar-container">
+          <input type="text" id="dict-search-input" class="input-field" placeholder="輸入中文、族語或拼音進行查詢..." oninput="app.onDictSearch()" aria-label="查詢字眼">
+          <select id="dict-category-select" class="input-field" onchange="app.onDictFilterChange()" aria-label="選擇類別">
+            <option value="all">所有類別</option>
+          </select>
+          <select id="dict-level-select" class="input-field" onchange="app.onDictFilterChange()" aria-label="選擇級別">
+            <option value="all">所有難易度</option>
+            <option value="初級">初級</option>
+            <option value="中級">中級</option>
+            <option value="中高級">中高級</option>
+            <option value="高級">高級</option>
+          </select>
+        </div>
+
+        <!-- Word List Table -->
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 80px;">序號</th>
+                <th style="width: 250px;">族語拼音</th>
+                <th>中文翻譯</th>
+                <th>備註拼寫</th>
+                <th>主題分類</th>
+                <th style="width: 120px;">難易度</th>
+              </tr>
+            </thead>
+            <tbody id="dict-table-body">
+              <!-- Generated dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination">
+          <button class="btn" id="dict-prev-page" onclick="app.dictPrevPage()">上一頁</button>
+          <span id="dict-page-info" style="font-weight: 600;">第 1 頁 / 共 1 頁</span>
+          <button class="btn" id="dict-next-page" onclick="app.dictNextPage()">下一頁</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: TRANSLATION PRACTICE -->
+    <section id="translation-view" class="view-section">
+      <div class="glass-container">
+        <div class="section-header">
+          <div>
+            <h2>生活對話與短文閱讀練習</h2>
+            <p style="color: var(--text-muted); margin-top: 0.25rem;">透過互動氣泡模擬對話，或點擊短文單字即時查詢釋義</p>
+          </div>
+        </div>
+
+        <!-- Sub Tabs -->
+        <div class="teacher-tabs" style="margin-bottom: 1.5rem;">
+          <button class="teacher-tab active" id="tab-practice-dialogue" onclick="app.switchPracticeTab('dialogue')">💬 生活情境對話</button>
+          <button class="teacher-tab" id="tab-practice-story" onclick="app.switchPracticeTab('story')">📖 文化短文閱讀</button>
+        </div>
+
+        <!-- PRACTICE SUBVIEW: DIALOGUE CHAT SIMULATOR -->
+        <div id="practice-dialogue-subview">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+            <div>
+              <label for="practice-dialogue-select" style="font-weight: 600; font-size: 0.95rem; color: var(--text-muted);">選擇對話情境：</label>
+              <select id="practice-dialogue-select" class="input-field" onchange="app.startDialoguePractice()">
+                <!-- Options populated dynamically -->
+              </select>
+            </div>
+            <button class="btn btn-secondary" onclick="app.startDialoguePractice()">🔄 重新開始對話</button>
+          </div>
+
+          <!-- Chat Window -->
+          <div class="chat-container-card" style="border: 1px solid var(--card-border); border-radius: 1rem; padding: 1.5rem; background: rgba(15, 23, 42, 0.2); min-height: 350px; display: flex; flex-direction: column; justify-content: space-between;">
+            <div id="chat-messages-box" style="flex-grow: 1; overflow-y: auto; max-height: 280px; display: flex; flex-direction: column; gap: 1rem; padding-bottom: 1rem;">
+              <!-- Chat bubbles rendered dynamically -->
+            </div>
+            
+            <!-- Question prompt for next bubble -->
+            <div id="chat-interactive-panel" style="border-top: 1px solid var(--card-border); padding-top: 1rem; display: none;">
+              <p style="font-weight: 700; margin-bottom: 0.75rem; color: var(--secondary);" id="chat-question-text">請選出該句話的正確翻譯：</p>
+              <div class="options-container" id="chat-options-container" style="margin-bottom: 0;">
+                <!-- Choice buttons -->
+              </div>
+            </div>
+
+            <!-- Complete Banner -->
+            <div id="chat-complete-panel" style="border-top: 1px solid var(--card-border); padding-top: 1.5rem; text-align: center; display: none;">
+              <span style="color: var(--success); font-weight: 800; font-size: 1.2rem; display: block; margin-bottom: 0.5rem;">🎉 對話練習已全部完成！</span>
+              <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem;">您做得很好！建議可以前往「模擬測驗」單元挑戰對話分數喔！</p>
+              <button class="btn btn-primary" onclick="app.switchView('quiz')" style="display: inline-flex; margin: 0 auto;">前往生活對話測驗</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PRACTICE SUBVIEW: STORY READING -->
+        <div id="practice-story-subview" style="display: none;">
+          <div style="margin-bottom: 1.5rem;">
+            <label for="practice-story-select" style="font-weight: 600; font-size: 0.95rem; color: var(--text-muted);">選擇文化短文：</label>
+            <select id="practice-story-select" class="input-field" onchange="app.renderStoryPractice()">
+              <!-- Options populated dynamically -->
+            </select>
+          </div>
+
+          <div id="story-paragraphs-container" style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <!-- Paragraph cards -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: QUIZ -->
+    <section id="quiz-view" class="view-section">
+      <div class="glass-container">
+        <!-- SETUP QUIZ VIEW -->
+        <div id="quiz-setup-state">
+          <div class="section-header">
+            <div>
+              <h2>模擬測驗中心</h2>
+              <p style="color: var(--text-muted); margin-top: 0.25rem;">選擇單字或生活對話，客製化你的模擬考</p>
+            </div>
+          </div>
+          <div class="quiz-setup-grid">
+            <!-- Student Setup -->
+            <div class="quiz-card">
+              <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem;">✍ 填寫個人資料</h3>
+              <div style="display: flex; flex-direction: column; gap: 1rem;">
+                <label for="quiz-student-name" style="font-weight: 600; font-size: 0.9rem; color: var(--text-muted);">請輸入學生姓名：</label>
+                <input type="text" id="quiz-student-name" class="input-field" placeholder="例如：法絲 (Vasi)" required>
+                
+                <div style="margin-top: 0.5rem;">
+                  <label style="font-weight: 600; font-size: 0.9rem; color: var(--text-muted); display: block; margin-bottom: 0.5rem;">選擇測驗類型：</label>
+                  <div style="display: flex; gap: 1.5rem;">
+                    <label style="display: flex; align-items: center; gap: 0.4rem; cursor: pointer; font-weight: 600;">
+                      <input type="radio" name="quiz-type" value="word" checked onchange="app.onQuizTypeChange()"> 📖 單字測驗
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 0.4rem; cursor: pointer; font-weight: 600;">
+                      <input type="radio" name="quiz-type" value="dialogue" onchange="app.onQuizTypeChange()"> 💬 對話測驗
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Exam Filters -->
+            <div class="quiz-card">
+              <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem;">⚙ 選擇考試範圍</h3>
+              
+              <!-- Vocabulary Filters -->
+              <div id="quiz-word-filters" style="display: flex; flex-direction: column; gap: 1rem;">
+                <div>
+                  <label for="quiz-level-select" style="font-weight: 600; font-size: 0.9rem; color: var(--text-muted);">選擇單字難易度：</label>
+                  <select id="quiz-level-select" class="input-field" style="width: 100%; margin-top: 0.5rem;">
+                    <option value="all">全部難度混編</option>
+                    <option value="初級">初級 (推薦自學者)</option>
+                    <option value="中級">中級</option>
+                    <option value="中高級">中高級</option>
+                    <option value="高級">高級</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="quiz-category-select" style="font-weight: 600; font-size: 0.9rem; color: var(--text-muted);">指定單字主題：</label>
+                  <select id="quiz-category-select" class="input-field" style="width: 100%; margin-top: 0.5rem;">
+                    <option value="all">所有類別隨機</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Dialogue Filters -->
+              <div id="quiz-dialogue-filters" style="display: none; flex-direction: column; gap: 1rem;">
+                <div>
+                  <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.4;">
+                    對話測驗將隨機選取 10 句生活對話，要求學生在限時內進行正確的中文翻譯或應答選填，完成後將獨立評分並同步回傳至「對話平均分」統計中。
+                  </p>
+                  <div style="padding: 0.75rem; background: var(--secondary-glow); border-radius: 0.5rem; margin-top: 1rem; font-size: 0.8rem; border: 1px solid var(--secondary); color: var(--secondary); font-weight: 600;">
+                    💡 適合已在「翻譯練習」中練習過會話場景的同學挑戰！
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div style="text-align: center; margin-top: 2rem;">
+            <button class="btn btn-primary" onclick="app.startQuiz()" style="padding: 1rem 3rem; font-size: 1.1rem; display: inline-flex; align-items: center; gap: 0.5rem;">
+              🚀 開始模擬測驗 (共 10 題)
+            </button>
+          </div>
+        </div>
+
+        <!-- ACTIVE QUIZ PLAYING STATE -->
+        <div id="quiz-active-state" style="display: none;">
+          <div class="quiz-header">
+            <div>
+              <h2 style="font-size: 1.5rem;" id="quiz-title-text">單字模擬測驗</h2>
+            </div>
+            <div class="quiz-progress-info">
+              <span id="quiz-question-counter" style="font-weight: 600;">第 1 題 / 共 10 題</span>
+              <div class="quiz-timer">
+                ⏱ 剩餘時間: <span id="quiz-time-left">15</span> 秒
+              </div>
+            </div>
+          </div>
+
+          <div class="card-progress-bar" style="margin-bottom: 2rem;">
+            <div class="card-progress-fill" id="quiz-progress-fill" style="width: 10%"></div>
+          </div>
+
+          <!-- Question Content -->
+          <div class="question-text" id="quiz-question-text">
+            「一」的排灣語拼寫是什麼？
+          </div>
+
+          <!-- Options Grid -->
+          <div class="options-container" id="quiz-options-container">
+            <!-- Rendered via Javascript -->
+          </div>
+
+          <div style="display: flex; justify-content: flex-end;">
+            <button class="btn btn-secondary" id="quiz-next-btn" onclick="app.nextQuizQuestion()" style="display: none;">
+              下一題 ➡
+            </button>
+          </div>
+        </div>
+
+        <!-- QUIZ COMPLETED / RESULTS STATE -->
+        <div id="quiz-result-state" style="display: none;">
+          <div class="section-header">
+            <h2>測驗結果報告</h2>
+          </div>
+          <div class="result-grid">
+            <div class="result-score-card">
+              <div class="score-circle" id="result-score-value">80</div>
+              <h3 id="result-grade-label" style="font-size: 1.5rem; margin-bottom: 0.5rem;">成績優良！</h3>
+              <p id="result-student-title" style="color: var(--text-muted); margin-bottom: 1.5rem;">學生：拉娃</p>
+              <div style="display: flex; flex-direction: column; gap: 0.5rem; width: 100%;">
+                <button class="btn btn-primary" onclick="app.resetQuizView()" style="justify-content: center;">再測驗一次</button>
+                <button class="btn" onclick="app.switchView('teacher')" style="justify-content: center;">前往教師看板</button>
+              </div>
+            </div>
+            <div class="quiz-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+              <div>
+                <h3 style="margin-bottom: 1rem; border-bottom: 1px solid var(--card-border); padding-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+                  ❌ 答錯項目診斷 (<span id="result-wrong-count">0</span>)
+                </h3>
+                <div class="table-container" style="max-height: 250px; overflow-y: auto;">
+                  <table id="result-wrong-table">
+                    <thead>
+                      <!-- Populated in JS based on type -->
+                    </thead>
+                    <tbody id="result-wrong-table-body">
+                      <!-- Render wrong words -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div style="margin-top: 1.5rem; padding: 0.75rem; background: var(--primary-glow); border-radius: 0.5rem; border: 1px solid var(--primary); font-size: 0.85rem; display: flex; align-items: center; gap: 0.5rem;">
+                🔒 成績已自動上傳至雲端資料庫！您現在可以至「教師看板」查看雙軌成績的詳細分析。
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION: TEACHER DASHBOARD -->
+    <section id="teacher-view" class="view-section">
+      <div class="glass-container">
+        <div class="section-header">
+          <div>
+            <h2>教師管理與成績看板</h2>
+            <p style="color: var(--text-muted); margin-top: 0.25rem;">追蹤全班小朋友的單字成績、對話平均及易錯字句檢診數據</p>
+          </div>
+          <div>
+            <button class="btn badge-danger" onclick="app.resetTeacherData()" style="font-size: 0.85rem; border-color: var(--danger); color: var(--danger);">
+              🧹 重置所有測驗數據 (恢復預設值)
+            </button>
+          </div>
+        </div>
+
+        <!-- Stat Cards Row -->
+        <div class="stats-grid" id="teacher-stats-row">
+          <!-- Total Students -->
+          <div class="stat-card stat-card-primary">
+            <div class="stat-icon">👥</div>
+            <div class="stat-info">
+              <h3>登記學生人數</h3>
+              <div class="stat-value" id="stats-total-students">0 人</div>
+            </div>
+          </div>
+          <!-- Class Word Average Score -->
+          <div class="stat-card stat-card-success">
+            <div class="stat-icon">📖</div>
+            <div class="stat-info">
+              <h3>單字檢定平均分</h3>
+              <div class="stat-value" id="stats-class-word-average">0 分</div>
+            </div>
+          </div>
+          <!-- Class Dialogue Average Score -->
+          <div class="stat-card stat-card-secondary">
+            <div class="stat-icon">💬</div>
+            <div class="stat-info">
+              <h3>生活對話平均分</h3>
+              <div class="stat-value" id="stats-class-dialogue-average">0 分</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Teacher Tabs -->
+        <div class="teacher-tabs">
+          <button class="teacher-tab active" id="tab-class-overview" onclick="app.switchTeacherTab('overview')">全班成績圖表與易錯字句統計</button>
+          <button class="teacher-tab" id="tab-student-list" onclick="app.switchTeacherTab('students')">學生成績清單與歷程</button>
+        </div>
+
+        <!-- TAB CONTENT: OVERVIEW (CHARTS & WRONG WORDS) -->
+        <div id="teacher-tab-overview" class="teacher-tab-content">
+          <!-- Double Charts Row -->
+          <div class="charts-grid" style="margin-bottom: 2rem;">
+            <div class="chart-card">
+              <div class="chart-title">📊 雙軌成績分佈對比</div>
+              <div style="position: relative; height: 250px; width: 100%;">
+                <canvas id="scoreDistributionChart"></canvas>
+              </div>
+            </div>
+            <div class="chart-card">
+              <div class="chart-title">🚨 全班最常錯單字排名 (Top 5)</div>
+              <div class="table-container" style="border: none;">
+                <table style="font-size: 0.9rem;">
+                  <thead>
+                    <tr>
+                      <th>單字 (族語)</th>
+                      <th>中文</th>
+                      <th>類別</th>
+                      <th style="text-align: center;">答錯次數</th>
+                    </tr>
+                  </thead>
+                  <tbody id="stats-wrong-words-tbody">
+                    <!-- Render top wrong words -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Wrong Dialogue Sentences Row -->
+          <div class="glass-container" style="padding: 1.5rem; border-radius: 0.75rem; margin-bottom: 0;">
+            <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+              ⚠️ 全班最常錯生活對話句子排名 (Top 5)
+            </h3>
+            <div class="table-container">
+              <table style="font-size: 0.9rem;">
+                <thead>
+                  <tr>
+                    <th>情境主題</th>
+                    <th>族語句子</th>
+                    <th>中文翻譯</th>
+                    <th style="width: 100px; text-align: center;">答錯次數</th>
+                  </tr>
+                </thead>
+                <tbody id="stats-wrong-dialogues-tbody">
+                  <!-- Render top wrong sentences -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB CONTENT: STUDENT LIST -->
+        <div id="teacher-tab-students" class="teacher-tab-content" style="display: none;">
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>姓名</th>
+                  <th>班級</th>
+                  <th style="color: var(--primary);">📖 單字平均分</th>
+                  <th style="color: var(--secondary);">💬 對話平均分</th>
+                  <th>單字考過次數</th>
+                  <th>對話考過次數</th>
+                  <th style="width: 120px; text-align: center;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="teacher-students-tbody">
+                <!-- Dynamically loaded student list -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: STUDENT DETAILED HISTORY -->
+  <div class="modal" id="student-detail-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="modal-student-name">法絲 (Vasi) 的學習歷程</h3>
+        <button class="theme-toggle" onclick="app.closeStudentModal()" style="font-size: 1.5rem; font-weight: bold;">&times;</button>
+      </div>
+      <div>
+        <h4 style="margin-bottom: 0.5rem; font-size: 0.95rem; color: var(--text-muted);">歷史測驗記錄</h4>
+        <div class="table-container" style="margin-bottom: 1.5rem;">
+          <table>
+            <thead>
+              <tr>
+                <th>測驗類型</th>
+                <th>測驗日期</th>
+                <th>得分</th>
+                <th>題數</th>
+                <th>錯題數</th>
+              </tr>
+            </thead>
+            <tbody id="modal-history-tbody">
+              <!-- history logs -->
+            </tbody>
+          </table>
+        </div>
+
+        <h4 style="margin-bottom: 0.5rem; font-size: 0.95rem; color: var(--text-muted);">該生待加強單字與對話清單</h4>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>項目類型</th>
+                <th>中文/情境</th>
+                <th>正確拼音</th>
+              </tr>
+            </thead>
+            <tbody id="modal-wrong-words-tbody">
+              <!-- wrong words aggregated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="max-width: 1200px; margin: 0 auto;">
+      <p>© 2026 Pinayuanan 北排灣族語互動學習模擬檢定系統 - 教育現場專用版</p>
+      <p style="margin-top: 0.5rem; font-size: 0.75rem; color: var(--text-muted);">單字資料來源：財團法人原住民族語言研究發展基金會 - 2026 學習詞表</p>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="words.js"></script>
+  <script src="dialogues_stories.js"></script>
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
